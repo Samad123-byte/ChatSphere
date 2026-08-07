@@ -3,73 +3,184 @@ import Message from "../models/message.model.js";
 import cloudinary from "../lib/cloudinary.js";
 import { getReceiverSocketId, io } from "../lib/socket.js";
 
-export const getUsersForSidebar = async (req,res) => {
-try {
-    
-const loggedInUserId = req.user._id;
+const messagePreview = (message, loggedInUserId) => {
+  if (!message) return null;
 
-const filteredUsers = await User.find({_id: {$ne: loggedInUserId}}).select("-password")
+  return {
+    _id: message._id,
+    text: message.text || "",
+    image: message.image || "",
+    createdAt: message.createdAt,
+    senderId: message.senderId,
+    receiverId: message.receiverId,
+    isOwn:
+      String(message.senderId) === String(loggedInUserId),
+  };
+};
 
-res.status(200).json(filteredUsers)
+export const getUsersForSidebar = async (req, res) => {
+  try {
+    const loggedInUserId = req.user._id;
 
-} catch (error) {
-console.log("Error in the getUsersForSidebar controllers", error.message)
-}
-}
+    const users = await User.find({
+      _id: { $ne: loggedInUserId },
+    })
+      .select("-password")
+      .lean();
 
+    const conversations = await Promise.all(
+      users.map(async (user) => {
+        const [latestMessage, unreadCount] = await Promise.all([
+          Message.findOne({
+            $or: [
+              {
+                senderId: loggedInUserId,
+                receiverId: user._id,
+              },
+              {
+                senderId: user._id,
+                receiverId: loggedInUserId,
+              },
+            ],
+          })
+            .sort({ createdAt: -1 })
+            .lean(),
 
-export const getMessages = async (req,res) => {
-try {
- 
-const {id:userToChatId} = req.params;
-const myId = req.user._id;
+          // Only messages created with the new persistent unread field count.
+          // Historic messages that predate this update do not suddenly appear
+          // as unread after deployment.
+          Message.countDocuments({
+            senderId: user._id,
+            receiverId: loggedInUserId,
+            isRead: false,
+          }),
+        ]);
 
-const messages = await Message.find({
-$or: [
-{senderId:myId, receiverId:userToChatId},
-{senderId:userToChatId, receiverId:myId}
-]
-})
+        return {
+          ...user,
+          unreadCount,
+          latestMessage: messagePreview(
+            latestMessage,
+            loggedInUserId,
+          ),
+        };
+      }),
+    );
 
-res.status(200).json(messages)
+    conversations.sort((a, b) => {
+      const aTime = a.latestMessage?.createdAt
+        ? new Date(a.latestMessage.createdAt).getTime()
+        : 0;
 
-} catch (error) {
-console.log("Error in the getMessages controller", error.message)
-}
-}
+      const bTime = b.latestMessage?.createdAt
+        ? new Date(b.latestMessage.createdAt).getTime()
+        : 0;
 
-export const sendMessages = async (req,res) => {
-try {
-    
-const {text, image} = req.body;
-const {id:receiverId} = req.params;
-const senderId = req.user._id
+      if (aTime !== bTime) return bTime - aTime;
 
-let imageUrl;
+      return String(a.fullName || "").localeCompare(
+        String(b.fullName || ""),
+      );
+    });
 
-if(image) {
-const uploadResponse = await cloudinary.uploader.upload(image);
- imageUrl = uploadResponse.secure_url
-}
+    res.status(200).json(conversations);
+  } catch (error) {
+    console.error(
+      "Error in getUsersForSidebar controller:",
+      error.message,
+    );
 
-const newMessage = new Message({
-senderId,
-receiverId,
-text,
-image: imageUrl
-})
+    res.status(500).json({
+      message: "Unable to load conversations",
+    });
+  }
+};
 
-await newMessage.save()
+export const getMessages = async (req, res) => {
+  try {
+    const { id: userToChatId } = req.params;
+    const myId = req.user._id;
 
+    // Opening the conversation marks all unread messages from this sender read.
+    await Message.updateMany(
+      {
+        senderId: userToChatId,
+        receiverId: myId,
+        isRead: false,
+      },
+      {
+        $set: {
+          isRead: true,
+          readAt: new Date(),
+        },
+      },
+    );
 
-const receiverSocketId = getReceiverSocketId(receiverId)
-if(receiverSocketId) {
-io.to(receiverSocketId).emit("newMessage", newMessage)
-} 
+    const messages = await Message.find({
+      $or: [
+        {
+          senderId: myId,
+          receiverId: userToChatId,
+        },
+        {
+          senderId: userToChatId,
+          receiverId: myId,
+        },
+      ],
+    }).sort({ createdAt: 1 });
 
-res.status(201).json(newMessage)
+    res.status(200).json(messages);
+  } catch (error) {
+    console.error(
+      "Error in getMessages controller:",
+      error.message,
+    );
 
-} catch (error) {
-console.log("Error in the sendMessages controller", error.message)
-}
-}
+    res.status(500).json({
+      message: "Unable to load messages",
+    });
+  }
+};
+
+export const sendMessages = async (req, res) => {
+  try {
+    const { text, image } = req.body;
+    const { id: receiverId } = req.params;
+    const senderId = req.user._id;
+
+    let imageUrl;
+
+    if (image) {
+      const uploadResponse = await cloudinary.uploader.upload(image);
+      imageUrl = uploadResponse.secure_url;
+    }
+
+    const newMessage = new Message({
+      senderId,
+      receiverId,
+      text,
+      image: imageUrl,
+      isRead: false,
+      readAt: null,
+    });
+
+    await newMessage.save();
+
+    const receiverSocketId = getReceiverSocketId(receiverId);
+
+    if (receiverSocketId) {
+      io.to(receiverSocketId).emit("newMessage", newMessage);
+    }
+
+    res.status(201).json(newMessage);
+  } catch (error) {
+    console.error(
+      "Error in sendMessages controller:",
+      error.message,
+    );
+
+    res.status(500).json({
+      message: "Unable to send message",
+    });
+  }
+};

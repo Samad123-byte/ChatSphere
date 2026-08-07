@@ -3,6 +3,34 @@ import toast from "react-hot-toast";
 import { axiosInstance } from "../lib/axios";
 import { useAuthStore } from "./useAuthStore";
 
+const buildConversationState = (users) => {
+  const unreadCounts = {};
+  const latestMessages = {};
+  const authUser = useAuthStore.getState().authUser;
+
+  users.forEach((user) => {
+    unreadCounts[user._id] = Number(user.unreadCount || 0);
+
+    if (user.latestMessage) {
+      latestMessages[user._id] = {
+        text:
+          user.latestMessage.text ||
+          (user.latestMessage.image ? "Photo" : "Message"),
+        createdAt: user.latestMessage.createdAt,
+        isOwn:
+          user.latestMessage.isOwn ??
+          String(user.latestMessage.senderId) ===
+            String(authUser?._id),
+      };
+    }
+  });
+
+  return {
+    unreadCounts,
+    latestMessages,
+  };
+};
+
 export const useChatStore = create((set, get) => ({
   messages: [],
   users: [],
@@ -18,9 +46,25 @@ export const useChatStore = create((set, get) => ({
 
     try {
       const res = await axiosInstance.get("/messages/users");
-      set({ users: res.data });
+      const users = res.data || [];
+      const {
+        unreadCounts,
+        latestMessages,
+      } = buildConversationState(users);
+
+      // Backend already sorts by newest conversation.
+      // This means offline messages appear at the top immediately after login.
+      set({
+        users,
+        unreadCounts,
+        latestMessages,
+        selectedUser: null,
+      });
     } catch (error) {
-      toast.error(error.response?.data?.message || "Unable to load contacts");
+      toast.error(
+        error.response?.data?.message ||
+          "Unable to load contacts",
+      );
     } finally {
       set({ isUsersLoading: false });
     }
@@ -40,7 +84,10 @@ export const useChatStore = create((set, get) => ({
         },
       }));
     } catch (error) {
-      toast.error(error.response?.data?.message || "Unable to load messages");
+      toast.error(
+        error.response?.data?.message ||
+          "Unable to load messages",
+      );
     } finally {
       set({ isMessagesLoading: false });
     }
@@ -60,18 +107,25 @@ export const useChatStore = create((set, get) => ({
         latestMessages: {
           ...state.latestMessages,
           [selectedUser._id]: {
-            text: res.data.text || (res.data.image ? "Photo" : "Message"),
+            text:
+              res.data.text ||
+              (res.data.image ? "Photo" : "Message"),
             createdAt: res.data.createdAt,
             isOwn: true,
           },
         },
         users: [
           selectedUser,
-          ...state.users.filter((user) => user._id !== selectedUser._id),
+          ...state.users.filter(
+            (user) => user._id !== selectedUser._id,
+          ),
         ],
       }));
     } catch (error) {
-      toast.error(error.response?.data?.message || "Unable to send message");
+      toast.error(
+        error.response?.data?.message ||
+          "Unable to send message",
+      );
     }
   },
 
@@ -82,11 +136,20 @@ export const useChatStore = create((set, get) => ({
 
     const handleNewMessage = (newMessage) => {
       const state = get();
-      const senderId = newMessage.senderId;
-      const isOpenConversation = state.selectedUser?._id === senderId;
+      const senderId = String(newMessage.senderId);
+      const selectedUserId = state.selectedUser?._id
+        ? String(state.selectedUser._id)
+        : null;
 
-      const sender = state.users.find((user) => user._id === senderId);
-      const currentUnread = state.unreadCounts[senderId] || 0;
+      const isOpenConversation =
+        selectedUserId === senderId;
+
+      const sender = state.users.find(
+        (user) => String(user._id) === senderId,
+      );
+
+      const currentUnread =
+        state.unreadCounts[senderId] || 0;
 
       const nextState = {
         latestMessages: {
@@ -94,22 +157,38 @@ export const useChatStore = create((set, get) => ({
           [senderId]: {
             text:
               newMessage.text ||
-              (newMessage.image ? "Sent you a photo" : "New message"),
+              (newMessage.image
+                ? "Sent you a photo"
+                : "New message"),
             createdAt: newMessage.createdAt,
             isOwn: false,
           },
         },
         users: sender
-          ? [sender, ...state.users.filter((user) => user._id !== senderId)]
+          ? [
+              sender,
+              ...state.users.filter(
+                (user) => String(user._id) !== senderId,
+              ),
+            ]
           : state.users,
       };
 
       if (isOpenConversation) {
-        nextState.messages = [...state.messages, newMessage];
+        nextState.messages = [
+          ...state.messages,
+          newMessage,
+        ];
+
         nextState.unreadCounts = {
           ...state.unreadCounts,
           [senderId]: 0,
         };
+
+        // Persist the read state because this conversation is already open.
+        axiosInstance
+          .get(`/messages/${senderId}`)
+          .catch(() => {});
       } else {
         nextState.unreadCounts = {
           ...state.unreadCounts,
