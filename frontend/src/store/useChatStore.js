@@ -3,6 +3,12 @@ import toast from "react-hot-toast";
 import { axiosInstance } from "../lib/axios";
 import { useAuthStore } from "./useAuthStore";
 
+const MOBILE_CHAT_HISTORY_KEY = "chatsphereConversationOpen";
+
+const isMobileChatViewport = () =>
+  typeof window !== "undefined" &&
+  window.matchMedia("(max-width: 760px)").matches;
+
 const buildConversationState = (users) => {
   const unreadCounts = {};
   const latestMessages = {};
@@ -225,10 +231,40 @@ export const useChatStore = create((set, get) => ({
     set({ isMessageSubscriptionActive: false });
   },
 
-  setSelectedUser: (selectedUser) => {
+  setSelectedUser: (selectedUser, options = {}) => {
+    const currentUser = get().selectedUser;
+    const isMobile = isMobileChatViewport();
+
     if (!selectedUser) {
+      if (
+        isMobile &&
+        !options.fromPopState &&
+        currentUser &&
+        window.history.state?.[MOBILE_CHAT_HISTORY_KEY]
+      ) {
+        // Keep browser history correct. The popstate listener in HomePage
+        // will clear the selected conversation after the history step.
+        window.history.back();
+        return;
+      }
+
       set({ selectedUser: null });
       return;
+    }
+
+    if (
+      isMobile &&
+      !currentUser &&
+      !options.skipHistory
+    ) {
+      window.history.pushState(
+        {
+          ...(window.history.state || {}),
+          [MOBILE_CHAT_HISTORY_KEY]: true,
+        },
+        "",
+        window.location.href,
+      );
     }
 
     set((state) => ({

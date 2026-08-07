@@ -42,6 +42,46 @@ const HomePage = () => {
     };
   }, [totalUnread]);
 
+  useEffect(() => {
+    const handlePopState = () => {
+      const state = useChatStore.getState();
+
+      if (state.selectedUser) {
+        state.setSelectedUser(null, {
+          fromPopState: true,
+        });
+      }
+    };
+
+    window.addEventListener("popstate", handlePopState);
+
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+    };
+  }, []);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(max-width: 760px)");
+
+    const syncMobileChatClass = () => {
+      document.body.classList.toggle(
+        "cs-mobile-chat-open",
+        Boolean(selectedUser) && mediaQuery.matches,
+      );
+    };
+
+    syncMobileChatClass();
+    mediaQuery.addEventListener?.("change", syncMobileChatClass);
+
+    return () => {
+      mediaQuery.removeEventListener?.(
+        "change",
+        syncMobileChatClass,
+      );
+      document.body.classList.remove("cs-mobile-chat-open");
+    };
+  }, [selectedUser]);
+
   return (
     <main className="cs-home">
       <section

@@ -1777,3 +1777,196 @@ textarea:focus-visible {
   }
 }
 
+/* ------------------------------------------------------------------
+   Mobile viewport + native back navigation fix — 1.4
+   ------------------------------------------------------------------ */
+
+html,
+body,
+#root,
+.cs-app-root {
+  width: 100%;
+  min-height: 100dvh;
+  background: var(--cs-page);
+}
+
+html {
+  min-height: 100%;
+  overscroll-behavior: none;
+}
+
+body {
+  min-height: 100dvh;
+  margin: 0;
+  overscroll-behavior-y: none;
+}
+
+#root,
+.cs-app-root {
+  min-height: 100dvh;
+}
+
+@supports not (height: 100dvh) {
+  body,
+  #root,
+  .cs-app-root {
+    min-height: 100vh;
+  }
+}
+
+@media (max-width: 760px) {
+  html,
+  body,
+  #root,
+  .cs-app-root {
+    background: var(--cs-panel);
+  }
+
+  .cs-home {
+    min-height: 100dvh;
+    padding-bottom: 0;
+  }
+
+  .cs-chat-shell {
+    width: 100%;
+    max-width: none;
+  }
+
+  /*
+   * When a conversation is open, replace the global app navbar with the
+   * conversation header. This is the same interaction pattern used by
+   * professional mobile messaging applications.
+   */
+  body.cs-mobile-chat-open {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--cs-panel-soft);
+  }
+
+  body.cs-mobile-chat-open .cs-app-root {
+    height: 100dvh;
+    min-height: 100dvh;
+    overflow: hidden;
+  }
+
+  body.cs-mobile-chat-open .cs-navbar {
+    display: none;
+  }
+
+  body.cs-mobile-chat-open .cs-home {
+    width: 100%;
+    height: 100dvh;
+    min-height: 100dvh;
+    padding: 0;
+    overflow: hidden;
+    background: var(--cs-panel-soft);
+  }
+
+  body.cs-mobile-chat-open .cs-chat-shell {
+    width: 100%;
+    height: 100dvh;
+    min-height: 100dvh;
+    overflow: hidden;
+    background: var(--cs-panel-soft);
+  }
+
+  body.cs-mobile-chat-open .cs-chat-pane {
+    width: 100%;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  body.cs-mobile-chat-open .cs-chat-header {
+    min-height: 68px;
+    height: 68px;
+    flex: 0 0 68px;
+    padding:
+      max(7px, env(safe-area-inset-top))
+      12px
+      7px;
+    position: relative;
+    z-index: 20;
+    border-bottom: 1px solid var(--cs-border);
+    background: var(--cs-panel);
+    backdrop-filter: none;
+    box-shadow: 0 5px 22px rgba(15, 23, 42, 0.06);
+  }
+
+  body.cs-mobile-chat-open .cs-back-button {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 12px;
+    color: var(--cs-ink);
+    background: transparent;
+  }
+
+  body.cs-mobile-chat-open .cs-back-button:active {
+    transform: scale(0.94);
+    background: var(--cs-panel-muted);
+  }
+
+  body.cs-mobile-chat-open .cs-chat-action {
+    display: none;
+  }
+
+  body.cs-mobile-chat-open .cs-chat-header-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 13px;
+  }
+
+  body.cs-mobile-chat-open .cs-chat-user-copy h3 {
+    font-size: 14px;
+  }
+
+  body.cs-mobile-chat-open .cs-chat-user-copy p {
+    font-size: 10.5px;
+  }
+
+  body.cs-mobile-chat-open .cs-message-list {
+    min-height: 0;
+    flex: 1 1 auto;
+    padding:
+      14px
+      12px
+      18px;
+    overscroll-behavior: contain;
+    background:
+      radial-gradient(
+        circle at 86% 4%,
+        rgba(16, 185, 129, 0.04),
+        transparent 18rem
+      ),
+      var(--cs-panel-soft);
+  }
+
+  body.cs-mobile-chat-open .cs-composer {
+    flex: 0 0 auto;
+    padding:
+      9px
+      9px
+      max(10px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--cs-border);
+    background: var(--cs-panel);
+  }
+
+  body.cs-mobile-chat-open .cs-composer-form {
+    align-items: center;
+  }
+
+  body.cs-mobile-chat-open .cs-composer-box {
+    min-height: 48px;
+  }
+
+  body.cs-mobile-chat-open .cs-send-button {
+    width: 48px;
+    height: 48px;
+  }
+}
+
