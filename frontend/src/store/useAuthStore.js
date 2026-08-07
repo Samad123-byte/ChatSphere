@@ -1,10 +1,8 @@
 import { create } from "zustand";
 import { axiosInstance } from "../lib/axios.js";
-import { data } from "react-router-dom";
 import toast from "react-hot-toast";
-import {io} from "socket.io-client"
-
-const BASE_URL = "http://localhost:5001"
+import { io } from "socket.io-client";
+import { SOCKET_URL } from "../lib/config.js";
 
 export const useAuthStore = create((set, get) => ({
   authUser: null,
@@ -93,11 +91,12 @@ connectSocket: () => {
 const {authUser} = get();
 if(!authUser || get().socket?.connected) return;
 
-const socket = io(BASE_URL, {
-query: {
-userId: authUser._id
-}
-})
+const socket = io(SOCKET_URL, {
+  withCredentials: true,
+  query: {
+    userId: authUser._id,
+  },
+});
 
 socket.connect()
 
