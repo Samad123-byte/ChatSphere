@@ -13,8 +13,67 @@ const messagePreview = (message, loggedInUserId) => {
     createdAt: message.createdAt,
     senderId: message.senderId,
     receiverId: message.receiverId,
+    isRead: Boolean(message.isRead),
+    readAt: message.readAt || null,
     isOwn:
       String(message.senderId) === String(loggedInUserId),
+  };
+};
+
+const markConversationRead = async ({
+  senderId,
+  receiverId,
+}) => {
+  const unreadMessages = await Message.find({
+    senderId,
+    receiverId,
+    // $ne: true also upgrades older messages that did not yet have isRead.
+    isRead: { $ne: true },
+  })
+    .select("_id")
+    .lean();
+
+  if (unreadMessages.length === 0) {
+    return {
+      messageIds: [],
+      readAt: null,
+    };
+  }
+
+  const messageIds = unreadMessages.map((message) =>
+    String(message._id),
+  );
+
+  const readAt = new Date();
+
+  await Message.updateMany(
+    {
+      _id: {
+        $in: unreadMessages.map((message) => message._id),
+      },
+    },
+    {
+      $set: {
+        isRead: true,
+        readAt,
+      },
+    },
+  );
+
+  // Tell the original sender in real time that these messages were seen.
+  const senderSocketId = getReceiverSocketId(String(senderId));
+
+  if (senderSocketId) {
+    io.to(senderSocketId).emit("messagesRead", {
+      readerId: String(receiverId),
+      messageIds,
+      readAt,
+    });
+  }
+
+  return {
+    messageIds,
+    readAt,
   };
 };
 
@@ -46,9 +105,6 @@ export const getUsersForSidebar = async (req, res) => {
             .sort({ createdAt: -1 })
             .lean(),
 
-          // Only messages created with the new persistent unread field count.
-          // Historic messages that predate this update do not suddenly appear
-          // as unread after deployment.
           Message.countDocuments({
             senderId: user._id,
             receiverId: loggedInUserId,
@@ -101,20 +157,10 @@ export const getMessages = async (req, res) => {
     const { id: userToChatId } = req.params;
     const myId = req.user._id;
 
-    // Opening the conversation marks all unread messages from this sender read.
-    await Message.updateMany(
-      {
-        senderId: userToChatId,
-        receiverId: myId,
-        isRead: false,
-      },
-      {
-        $set: {
-          isRead: true,
-          readAt: new Date(),
-        },
-      },
-    );
+    await markConversationRead({
+      senderId: userToChatId,
+      receiverId: myId,
+    });
 
     const messages = await Message.find({
       $or: [
@@ -142,6 +188,32 @@ export const getMessages = async (req, res) => {
   }
 };
 
+export const markMessagesRead = async (req, res) => {
+  try {
+    const { id: senderId } = req.params;
+    const receiverId = req.user._id;
+
+    const result = await markConversationRead({
+      senderId,
+      receiverId,
+    });
+
+    res.status(200).json({
+      success: true,
+      ...result,
+    });
+  } catch (error) {
+    console.error(
+      "Error in markMessagesRead controller:",
+      error.message,
+    );
+
+    res.status(500).json({
+      message: "Unable to mark messages as read",
+    });
+  }
+};
+
 export const sendMessages = async (req, res) => {
   try {
     const { text, image } = req.body;
@@ -151,7 +223,9 @@ export const sendMessages = async (req, res) => {
     let imageUrl;
 
     if (image) {
-      const uploadResponse = await cloudinary.uploader.upload(image);
+      const uploadResponse =
+        await cloudinary.uploader.upload(image);
+
       imageUrl = uploadResponse.secure_url;
     }
 
@@ -166,10 +240,14 @@ export const sendMessages = async (req, res) => {
 
     await newMessage.save();
 
-    const receiverSocketId = getReceiverSocketId(receiverId);
+    const receiverSocketId =
+      getReceiverSocketId(String(receiverId));
 
     if (receiverSocketId) {
-      io.to(receiverSocketId).emit("newMessage", newMessage);
+      io.to(receiverSocketId).emit(
+        "newMessage",
+        newMessage,
+      );
     }
 
     res.status(201).json(newMessage);

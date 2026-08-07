@@ -3,7 +3,10 @@ import toast from "react-hot-toast";
 import { axiosInstance } from "../lib/axios";
 import { useAuthStore } from "./useAuthStore";
 
-const MOBILE_CHAT_HISTORY_KEY = "chatsphereConversationOpen";
+const MOBILE_CHAT_HISTORY_KEY =
+  "chatsphereConversationOpen";
+
+const typingExpiryTimers = new Map();
 
 const isMobileChatViewport = () =>
   typeof window !== "undefined" &&
@@ -15,18 +18,26 @@ const buildConversationState = (users) => {
   const authUser = useAuthStore.getState().authUser;
 
   users.forEach((user) => {
-    unreadCounts[user._id] = Number(user.unreadCount || 0);
+    unreadCounts[user._id] =
+      Number(user.unreadCount || 0);
 
     if (user.latestMessage) {
       latestMessages[user._id] = {
         text:
           user.latestMessage.text ||
-          (user.latestMessage.image ? "Photo" : "Message"),
+          (user.latestMessage.image
+            ? "Photo"
+            : "Message"),
         createdAt: user.latestMessage.createdAt,
         isOwn:
           user.latestMessage.isOwn ??
           String(user.latestMessage.senderId) ===
             String(authUser?._id),
+        isRead: Boolean(
+          user.latestMessage.isRead,
+        ),
+        readAt:
+          user.latestMessage.readAt || null,
       };
     }
   });
@@ -43,23 +54,27 @@ export const useChatStore = create((set, get) => ({
   selectedUser: null,
   isUsersLoading: false,
   isMessagesLoading: false,
+
   unreadCounts: {},
   latestMessages: {},
+  typingUsers: {},
+
   isMessageSubscriptionActive: false,
 
   getUsers: async () => {
     set({ isUsersLoading: true });
 
     try {
-      const res = await axiosInstance.get("/messages/users");
+      const res =
+        await axiosInstance.get("/messages/users");
+
       const users = res.data || [];
+
       const {
         unreadCounts,
         latestMessages,
       } = buildConversationState(users);
 
-      // Backend already sorts by newest conversation.
-      // This means offline messages appear at the top immediately after login.
       set({
         users,
         unreadCounts,
@@ -80,7 +95,10 @@ export const useChatStore = create((set, get) => ({
     set({ isMessagesLoading: true });
 
     try {
-      const res = await axiosInstance.get(`/messages/${userId}`);
+      const res =
+        await axiosInstance.get(
+          `/messages/${userId}`,
+        );
 
       set((state) => ({
         messages: res.data,
@@ -99,14 +117,63 @@ export const useChatStore = create((set, get) => ({
     }
   },
 
-  sendMessage: async (messageData) => {
-    const { selectedUser, messages } = get();
+  markMessagesRead: async (userId) => {
+    if (!userId) return;
 
     try {
-      const res = await axiosInstance.post(
-        `/messages/send/${selectedUser._id}`,
-        messageData,
+      const res =
+        await axiosInstance.patch(
+          `/messages/read/${userId}`,
+        );
+
+      const messageIds =
+        res.data?.messageIds || [];
+
+      if (messageIds.length === 0) return;
+
+      const idSet = new Set(
+        messageIds.map(String),
       );
+
+      set((state) => ({
+        messages: state.messages.map(
+          (message) =>
+            idSet.has(String(message._id))
+              ? {
+                  ...message,
+                  isRead: true,
+                  readAt:
+                    res.data?.readAt ||
+                    new Date().toISOString(),
+                }
+              : message,
+        ),
+        unreadCounts: {
+          ...state.unreadCounts,
+          [userId]: 0,
+        },
+      }));
+    } catch (error) {
+      // A read receipt should never block the chat UI.
+      console.error(
+        "Unable to mark messages as read:",
+        error.message,
+      );
+    }
+  },
+
+  sendMessage: async (messageData) => {
+    const {
+      selectedUser,
+      messages,
+    } = get();
+
+    try {
+      const res =
+        await axiosInstance.post(
+          `/messages/send/${selectedUser._id}`,
+          messageData,
+        );
 
       set((state) => ({
         messages: [...messages, res.data],
@@ -115,15 +182,21 @@ export const useChatStore = create((set, get) => ({
           [selectedUser._id]: {
             text:
               res.data.text ||
-              (res.data.image ? "Photo" : "Message"),
+              (res.data.image
+                ? "Photo"
+                : "Message"),
             createdAt: res.data.createdAt,
             isOwn: true,
+            isRead: Boolean(res.data.isRead),
+            readAt: res.data.readAt || null,
           },
         },
         users: [
           selectedUser,
           ...state.users.filter(
-            (user) => user._id !== selectedUser._id,
+            (user) =>
+              String(user._id) !==
+              String(selectedUser._id),
           ),
         ],
       }));
@@ -135,23 +208,57 @@ export const useChatStore = create((set, get) => ({
     }
   },
 
+  setTypingStatus: (
+    isTyping,
+    receiverId = get().selectedUser?._id,
+  ) => {
+    const socket =
+      useAuthStore.getState().socket;
+
+    if (
+      !socket?.connected ||
+      !receiverId
+    ) {
+      return;
+    }
+
+    socket.emit("typing", {
+      receiverId: String(receiverId),
+      isTyping: Boolean(isTyping),
+    });
+  },
+
   subscribeToMessages: () => {
-    const socket = useAuthStore.getState().socket;
+    const socket =
+      useAuthStore.getState().socket;
 
-    if (!socket || get().isMessageSubscriptionActive) return;
+    if (
+      !socket ||
+      get().isMessageSubscriptionActive
+    ) {
+      return;
+    }
 
-    const handleNewMessage = (newMessage) => {
+    const handleNewMessage = (
+      newMessage,
+    ) => {
       const state = get();
-      const senderId = String(newMessage.senderId);
-      const selectedUserId = state.selectedUser?._id
-        ? String(state.selectedUser._id)
-        : null;
+
+      const senderId = String(
+        newMessage.senderId,
+      );
+
+      const selectedUserId =
+        state.selectedUser?._id
+          ? String(state.selectedUser._id)
+          : null;
 
       const isOpenConversation =
         selectedUserId === senderId;
 
       const sender = state.users.find(
-        (user) => String(user._id) === senderId,
+        (user) =>
+          String(user._id) === senderId,
       );
 
       const currentUnread =
@@ -166,15 +273,21 @@ export const useChatStore = create((set, get) => ({
               (newMessage.image
                 ? "Sent you a photo"
                 : "New message"),
-            createdAt: newMessage.createdAt,
+            createdAt:
+              newMessage.createdAt,
             isOwn: false,
+            isRead: false,
+            readAt: null,
           },
         },
+
         users: sender
           ? [
               sender,
               ...state.users.filter(
-                (user) => String(user._id) !== senderId,
+                (user) =>
+                  String(user._id) !==
+                  senderId,
               ),
             ]
           : state.users,
@@ -190,65 +303,213 @@ export const useChatStore = create((set, get) => ({
           ...state.unreadCounts,
           [senderId]: 0,
         };
-
-        // Persist the read state because this conversation is already open.
-        axiosInstance
-          .get(`/messages/${senderId}`)
-          .catch(() => {});
       } else {
         nextState.unreadCounts = {
           ...state.unreadCounts,
-          [senderId]: currentUnread + 1,
+          [senderId]:
+            currentUnread + 1,
         };
-
-        if (currentUnread === 0) {
-          toast.success(
-            sender?.fullName
-              ? `New message from ${sender.fullName}`
-              : "You have a new message",
-            {
-              duration: 3000,
-              icon: "💬",
-            },
-          );
-        }
       }
 
       set(nextState);
+
+      if (isOpenConversation) {
+        get().markMessagesRead(senderId);
+      } else if (currentUnread === 0) {
+        toast.success(
+          sender?.fullName
+            ? `New message from ${sender.fullName}`
+            : "You have a new message",
+          {
+            duration: 3000,
+            icon: "💬",
+          },
+        );
+      }
     };
 
-    socket.on("newMessage", handleNewMessage);
-    set({ isMessageSubscriptionActive: true });
+    const handleMessagesRead = ({
+      readerId,
+      messageIds = [],
+      readAt,
+    } = {}) => {
+      if (!readerId) return;
+
+      const readIdSet = new Set(
+        messageIds.map(String),
+      );
+
+      set((state) => ({
+        messages: state.messages.map(
+          (message) => {
+            const belongsToReader =
+              String(message.receiverId) ===
+              String(readerId);
+
+            const wasExplicitlyRead =
+              readIdSet.size > 0
+                ? readIdSet.has(
+                    String(message._id),
+                  )
+                : belongsToReader;
+
+            if (
+              !belongsToReader ||
+              !wasExplicitlyRead
+            ) {
+              return message;
+            }
+
+            return {
+              ...message,
+              isRead: true,
+              readAt:
+                readAt ||
+                new Date().toISOString(),
+            };
+          },
+        ),
+
+        latestMessages: {
+          ...state.latestMessages,
+          [readerId]:
+            state.latestMessages[
+              readerId
+            ]
+              ? {
+                  ...state.latestMessages[
+                    readerId
+                  ],
+                  isRead: true,
+                  readAt:
+                    readAt ||
+                    new Date().toISOString(),
+                }
+              : undefined,
+        },
+      }));
+    };
+
+    const handleTyping = ({
+      senderId,
+      isTyping,
+    } = {}) => {
+      if (!senderId) return;
+
+      const normalizedId =
+        String(senderId);
+
+      const existingTimer =
+        typingExpiryTimers.get(
+          normalizedId,
+        );
+
+      if (existingTimer) {
+        clearTimeout(existingTimer);
+      }
+
+      set((state) => ({
+        typingUsers: {
+          ...state.typingUsers,
+          [normalizedId]:
+            Boolean(isTyping),
+        },
+      }));
+
+      if (isTyping) {
+        const timer = setTimeout(() => {
+          set((state) => ({
+            typingUsers: {
+              ...state.typingUsers,
+              [normalizedId]: false,
+            },
+          }));
+
+          typingExpiryTimers.delete(
+            normalizedId,
+          );
+        }, 2600);
+
+        typingExpiryTimers.set(
+          normalizedId,
+          timer,
+        );
+      } else {
+        typingExpiryTimers.delete(
+          normalizedId,
+        );
+      }
+    };
+
+    socket.on(
+      "newMessage",
+      handleNewMessage,
+    );
+
+    socket.on(
+      "messagesRead",
+      handleMessagesRead,
+    );
+
+    socket.on(
+      "typing",
+      handleTyping,
+    );
+
+    set({
+      isMessageSubscriptionActive: true,
+    });
   },
 
   unsubscribeFromMessages: () => {
-    const socket = useAuthStore.getState().socket;
+    const socket =
+      useAuthStore.getState().socket;
 
     if (socket) {
       socket.off("newMessage");
+      socket.off("messagesRead");
+      socket.off("typing");
     }
 
-    set({ isMessageSubscriptionActive: false });
+    typingExpiryTimers.forEach(
+      (timer) => clearTimeout(timer),
+    );
+
+    typingExpiryTimers.clear();
+
+    set({
+      isMessageSubscriptionActive: false,
+      typingUsers: {},
+    });
   },
 
-  setSelectedUser: (selectedUser, options = {}) => {
-    const currentUser = get().selectedUser;
-    const isMobile = isMobileChatViewport();
+  setSelectedUser: (
+    selectedUser,
+    options = {},
+  ) => {
+    const currentUser =
+      get().selectedUser;
+
+    const isMobile =
+      isMobileChatViewport();
 
     if (!selectedUser) {
       if (
         isMobile &&
         !options.fromPopState &&
         currentUser &&
-        window.history.state?.[MOBILE_CHAT_HISTORY_KEY]
+        window.history.state?.[
+          MOBILE_CHAT_HISTORY_KEY
+        ]
       ) {
-        // Keep browser history correct. The popstate listener in HomePage
-        // will clear the selected conversation after the history step.
         window.history.back();
         return;
       }
 
-      set({ selectedUser: null });
+      set({
+        selectedUser: null,
+      });
+
       return;
     }
 
@@ -259,8 +520,10 @@ export const useChatStore = create((set, get) => ({
     ) {
       window.history.pushState(
         {
-          ...(window.history.state || {}),
-          [MOBILE_CHAT_HISTORY_KEY]: true,
+          ...(window.history.state ||
+            {}),
+          [MOBILE_CHAT_HISTORY_KEY]:
+            true,
         },
         "",
         window.location.href,

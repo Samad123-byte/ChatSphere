@@ -1970,3 +1970,338 @@ body {
   }
 }
 
+/* ------------------------------------------------------------------
+   Professional messaging features — 1.5
+   ------------------------------------------------------------------ */
+
+/* Search */
+.cs-search input {
+  padding-right: 40px;
+}
+
+.cs-search-clear {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  width: 28px;
+  height: 28px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 9px;
+  color: var(--cs-muted);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    color .18s ease,
+    background .18s ease;
+}
+
+.cs-search-clear:hover {
+  color: var(--cs-ink);
+  background: var(--cs-panel-muted);
+}
+
+/* Rich conversation previews */
+.cs-contact-preview-row {
+  min-width: 0;
+  margin-top: 5px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cs-contact-preview-row .cs-contact-preview {
+  min-width: 0;
+  flex: 1;
+  margin-top: 0;
+}
+
+.cs-contact-preview.is-typing {
+  color: var(--cs-accent-strong);
+  font-style: italic;
+}
+
+.cs-contact-time {
+  flex: none;
+  color: var(--cs-muted);
+  font-size: 9px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.cs-contact.has-unread .cs-contact-time {
+  color: var(--cs-accent-strong);
+}
+
+/* Today / Yesterday date separators */
+.cs-date-separator {
+  position: sticky;
+  top: 4px;
+  z-index: 4;
+  margin: 8px 0 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.cs-date-separator span {
+  padding: 6px 10px;
+  border: 1px solid var(--cs-border);
+  border-radius: 999px;
+  color: var(--cs-muted);
+  background:
+    color-mix(
+      in srgb,
+      var(--cs-panel) 90%,
+      transparent
+    );
+  box-shadow: 0 5px 16px rgba(15, 23, 42, .04);
+  backdrop-filter: blur(12px);
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+
+/* Seen / sent receipt */
+.cs-message-receipt {
+  width: fit-content;
+  margin-top: 5px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--cs-muted);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.cs-message--sent .cs-message-receipt {
+  margin-left: auto;
+}
+
+.cs-message-receipt.is-seen {
+  color: var(--cs-accent-strong);
+}
+
+.cs-message-receipt svg {
+  flex: none;
+}
+
+/* Typing indicator in header */
+.cs-typing-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--cs-accent-strong) !important;
+  font-weight: 700;
+}
+
+.cs-typing-mini-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.cs-typing-mini-dots i {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: cs-typing-dot 1s ease-in-out infinite;
+}
+
+.cs-typing-mini-dots i:nth-child(2) {
+  animation-delay: 120ms;
+}
+
+.cs-typing-mini-dots i:nth-child(3) {
+  animation-delay: 240ms;
+}
+
+/* Typing bubble inside the conversation */
+.cs-typing-row {
+  margin: 1px 0 13px;
+  display: flex;
+  align-items: flex-end;
+  gap: 9px;
+  animation: cs-message-enter .22s ease both;
+}
+
+.cs-typing-bubble {
+  min-width: 54px;
+  height: 38px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1px solid var(--cs-border);
+  border-radius: 8px 18px 18px 18px;
+  background: var(--cs-incoming);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, .04);
+}
+
+.cs-typing-bubble span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--cs-muted);
+  animation: cs-typing-bounce 1.15s ease-in-out infinite;
+}
+
+.cs-typing-bubble span:nth-child(2) {
+  animation-delay: 130ms;
+}
+
+.cs-typing-bubble span:nth-child(3) {
+  animation-delay: 260ms;
+}
+
+/* Emoji picker */
+.cs-emoji-picker {
+  position: absolute;
+  z-index: 45;
+  left: 16px;
+  bottom: calc(100% + 8px);
+  width: min(340px, calc(100vw - 32px));
+  overflow: hidden;
+  border: 1px solid var(--cs-border);
+  border-radius: 18px;
+  background: var(--cs-panel);
+  box-shadow: var(--cs-shadow);
+  animation: cs-emoji-enter .2s cubic-bezier(.2,.75,.25,1) both;
+}
+
+.cs-emoji-picker-header {
+  padding: 12px 13px 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1px solid var(--cs-border);
+}
+
+.cs-emoji-picker-header strong {
+  color: var(--cs-ink);
+  font-size: 12px;
+  font-weight: 850;
+}
+
+.cs-emoji-picker-header small {
+  color: var(--cs-muted);
+  font-size: 9px;
+}
+
+.cs-emoji-grid {
+  max-height: 220px;
+  padding: 10px;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  overflow-y: auto;
+}
+
+.cs-emoji-grid button {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font-size: 22px;
+  cursor: pointer;
+  transition:
+    transform .16s ease,
+    background .16s ease;
+}
+
+.cs-emoji-grid button:hover {
+  transform: scale(1.12);
+  background: var(--cs-panel-muted);
+}
+
+.cs-emoji-grid button:active {
+  transform: scale(.94);
+}
+
+@keyframes cs-typing-dot {
+  0%, 60%, 100% {
+    transform: translateY(0);
+    opacity: .45;
+  }
+  30% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+
+@keyframes cs-typing-bounce {
+  0%, 65%, 100% {
+    transform: translateY(0);
+    opacity: .45;
+  }
+  32% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+@keyframes cs-emoji-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 760px) {
+  .cs-date-separator {
+    top: 2px;
+    margin-block: 6px 15px;
+  }
+
+  .cs-message-receipt span {
+    display: none;
+  }
+
+  .cs-message-receipt {
+    margin-top: 4px;
+  }
+
+  .cs-emoji-picker {
+    left: 9px;
+    bottom: calc(
+      100% + 7px
+    );
+    width: calc(100vw - 18px);
+    border-radius: 17px;
+  }
+
+  .cs-emoji-grid {
+    grid-template-columns:
+      repeat(6, minmax(0, 1fr));
+  }
+
+  .cs-emoji-grid button {
+    font-size: 21px;
+  }
+
+  .cs-contact-time {
+    font-size: 8.5px;
+  }
+}
+
+@media (max-width: 390px) {
+  .cs-emoji-grid {
+    grid-template-columns:
+      repeat(5, minmax(0, 1fr));
+  }
+}
+
