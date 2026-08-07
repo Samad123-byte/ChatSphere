@@ -13,13 +13,17 @@ export const connectDB = async () => {
 
   if (!connectionPromise) {
     connectionPromise = mongoose
-      .connect(process.env.MONGODB_URL)
+      .connect(process.env.MONGODB_URL, {
+        serverSelectionTimeoutMS: 8000,
+        maxPoolSize: 10,
+      })
       .then((connection) => {
         console.log("MongoDB connected");
         return connection;
       })
       .catch((error) => {
         connectionPromise = undefined;
+        console.error("MongoDB connection failed:", error.message);
         throw error;
       });
   }
