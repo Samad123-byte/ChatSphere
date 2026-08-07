@@ -8,6 +8,46 @@ const MOBILE_CHAT_HISTORY_KEY =
 
 const typingExpiryTimers = new Map();
 
+const DRAFT_STORAGE_KEY = "chatsphere_message_drafts_v1";
+
+const loadDrafts = () => {
+  if (typeof window === "undefined") return {};
+
+  try {
+    const saved = window.sessionStorage.getItem(
+      DRAFT_STORAGE_KEY,
+    );
+
+    return saved ? JSON.parse(saved) : {};
+  } catch {
+    return {};
+  }
+};
+
+const persistDrafts = (drafts) => {
+  if (typeof window === "undefined") return;
+
+  try {
+    window.sessionStorage.setItem(
+      DRAFT_STORAGE_KEY,
+      JSON.stringify(drafts),
+    );
+  } catch {
+    // Draft persistence should never interrupt messaging.
+  }
+};
+
+const getDraftKey = (recipientId) => {
+  const currentUserId =
+    useAuthStore.getState().authUser?._id;
+
+  if (!currentUserId || !recipientId) {
+    return null;
+  }
+
+  return `${String(currentUserId)}:${String(recipientId)}`;
+};
+
 const isMobileChatViewport = () =>
   typeof window !== "undefined" &&
   window.matchMedia("(max-width: 760px)").matches;
@@ -58,6 +98,7 @@ export const useChatStore = create((set, get) => ({
   unreadCounts: {},
   latestMessages: {},
   typingUsers: {},
+  drafts: loadDrafts(),
 
   isMessageSubscriptionActive: false,
 
@@ -206,6 +247,54 @@ export const useChatStore = create((set, get) => ({
           "Unable to send message",
       );
     }
+  },
+
+  getDraft: (recipientId) => {
+    const key = getDraftKey(recipientId);
+
+    if (!key) return "";
+
+    return get().drafts[key] || "";
+  },
+
+  setDraft: (recipientId, value) => {
+    const key = getDraftKey(recipientId);
+
+    if (!key) return;
+
+    const nextDrafts = {
+      ...get().drafts,
+    };
+
+    if (value) {
+      nextDrafts[key] = value;
+    } else {
+      delete nextDrafts[key];
+    }
+
+    persistDrafts(nextDrafts);
+
+    set({
+      drafts: nextDrafts,
+    });
+  },
+
+  clearDraft: (recipientId) => {
+    const key = getDraftKey(recipientId);
+
+    if (!key) return;
+
+    const nextDrafts = {
+      ...get().drafts,
+    };
+
+    delete nextDrafts[key];
+
+    persistDrafts(nextDrafts);
+
+    set({
+      drafts: nextDrafts,
+    });
   },
 
   setTypingStatus: (

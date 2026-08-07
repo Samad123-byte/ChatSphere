@@ -28,6 +28,7 @@ const Sidebar = () => {
     unreadCounts,
     latestMessages,
     typingUsers,
+    getDraft,
   } = useChatStore();
 
   const { onlineUsers } =
@@ -217,18 +218,23 @@ const Sidebar = () => {
                 ],
               );
 
+            const savedDraft =
+              getDraft(user._id);
+
             const previewText =
               isTyping
                 ? "typing…"
-                : latest
-                  ? `${
-                      latest.isOwn
-                        ? "You: "
-                        : ""
-                    }${latest.text}`
-                  : isOnline
-                    ? "Online now"
-                    : "Offline";
+                : savedDraft
+                  ? `Draft: ${savedDraft}`
+                  : latest
+                    ? `${
+                        latest.isOwn
+                          ? "You: "
+                          : ""
+                      }${latest.text}`
+                    : isOnline
+                      ? "Online now"
+                      : "Offline";
 
             return (
               <button
@@ -302,12 +308,17 @@ const Sidebar = () => {
                     <span
                       className={`cs-contact-preview ${
                         hasUnread ||
-                        isTyping
+                        isTyping ||
+                        savedDraft
                           ? "is-unread"
                           : ""
                       } ${
                         isTyping
                           ? "is-typing"
+                          : ""
+                      } ${
+                        savedDraft
+                          ? "is-draft"
                           : ""
                       }`}
                     >

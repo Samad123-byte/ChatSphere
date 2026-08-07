@@ -2305,3 +2305,26 @@ body {
   }
 }
 
+/* ------------------------------------------------------------------
+   Per-conversation message drafts — 1.5.1
+   ------------------------------------------------------------------ */
+
+.cs-contact-preview.is-draft {
+  color: #f59e0b;
+  font-style: italic;
+  font-weight: 780;
+}
+
+[data-theme="dark"] .cs-contact-preview.is-draft,
+[data-theme="night"] .cs-contact-preview.is-draft,
+[data-theme="black"] .cs-contact-preview.is-draft,
+[data-theme="business"] .cs-contact-preview.is-draft,
+[data-theme="dim"] .cs-contact-preview.is-draft,
+[data-theme="dracula"] .cs-contact-preview.is-draft,
+[data-theme="coffee"] .cs-contact-preview.is-draft,
+[data-theme="luxury"] .cs-contact-preview.is-draft,
+[data-theme="forest"] .cs-contact-preview.is-draft,
+[data-theme="sunset"] .cs-contact-preview.is-draft {
+  color: #fbbf24;
+}
+

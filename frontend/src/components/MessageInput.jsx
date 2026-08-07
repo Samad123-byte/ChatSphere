@@ -24,8 +24,20 @@ const EMOJIS = [
 ];
 
 const MessageInput = () => {
-  const [text, setText] =
-    useState("");
+  const {
+    sendMessage,
+    selectedUser,
+    setTypingStatus,
+    getDraft,
+    setDraft,
+    clearDraft,
+  } = useChatStore();
+
+  const [text, setText] = useState(() =>
+    selectedUser?._id
+      ? getDraft(selectedUser._id)
+      : "",
+  );
 
   const [
     imagePreview,
@@ -52,11 +64,25 @@ const MessageInput = () => {
   const typingTimerRef =
     useRef(null);
 
-  const {
-    sendMessage,
-    selectedUser,
-    setTypingStatus,
-  } = useChatStore();
+  const selectedUserIdRef =
+    useRef(selectedUser?._id);
+
+  useEffect(() => {
+    selectedUserIdRef.current =
+      selectedUser?._id;
+
+    const savedDraft =
+      selectedUser?._id
+        ? getDraft(selectedUser._id)
+        : "";
+
+    setText(savedDraft);
+    setImagePreview(null);
+    setShowEmojiPicker(false);
+  }, [
+    selectedUser?._id,
+    getDraft,
+  ]);
 
   const stopTyping = (
     receiverId =
@@ -170,6 +196,14 @@ const MessageInput = () => {
       event.target.value;
 
     setText(nextText);
+
+    if (selectedUser?._id) {
+      setDraft(
+        selectedUser._id,
+        nextText,
+      );
+    }
+
     signalTyping(nextText);
   };
 
@@ -189,6 +223,14 @@ const MessageInput = () => {
       `${text.slice(0, start)}${emoji}${text.slice(end)}`;
 
     setText(nextText);
+
+    if (selectedUser?._id) {
+      setDraft(
+        selectedUser._id,
+        nextText,
+      );
+    }
+
     signalTyping(nextText);
 
     window.requestAnimationFrame(
@@ -258,8 +300,13 @@ const MessageInput = () => {
         return;
       }
 
+      const recipientId =
+        selectedUser?._id;
+
       try {
-        stopTyping();
+        stopTyping(
+          recipientId,
+        );
 
         await sendMessage({
           text: text.trim(),
@@ -269,6 +316,12 @@ const MessageInput = () => {
         setText("");
         setImagePreview(null);
         setShowEmojiPicker(false);
+
+        if (recipientId) {
+          clearDraft(
+            recipientId,
+          );
+        }
 
         if (fileInputRef.current) {
           fileInputRef.current.value =
@@ -403,7 +456,6 @@ const MessageInput = () => {
               handleTextChange
             }
             onBlur={() => {
-              // Give emoji/image buttons a moment to receive their click.
               window.setTimeout(
                 () => {
                   if (
