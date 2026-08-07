@@ -1,21 +1,35 @@
+import { MessageCircleMore, Sparkles } from "lucide-react";
+
 const AuthImagePattern = ({ title, subtitle }) => {
   return (
-    <div className="hidden lg:flex items-center justify-center bg-base-200 p-12">
-      <div className="max-w-md text-center">
-        <div className="grid grid-cols-3 gap-3 mb-8">
-          {[...Array(9)].map((_, i) => (
-            <div
-              key={i}
-              className={`aspect-square rounded-2xl bg-primary/10 ${
-                i % 2 === 0 ? "animate-pulse" : ""
-              }`}
-            />
-          ))}
+    <aside className="cs-auth-visual">
+      <div className="cs-auth-visual-content">
+        <div className="cs-auth-demo" aria-hidden="true">
+          <div className="cs-auth-demo-bubble">
+            Hey 👋 Are we still on for later?
+          </div>
+          <div className="cs-auth-demo-bubble">
+            Absolutely. I’ll send you the details now.
+          </div>
+          <div className="cs-auth-demo-bubble">
+            Perfect — see you there!
+          </div>
         </div>
-        <h2 className="text-2xl font-bold mb-4">{title}</h2>
-        <p className="text-base-content/60">{subtitle}</p>
+
+        <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.16em] text-emerald-200 mb-5">
+          <Sparkles size={15} />
+          Better conversations
+        </div>
+
+        <h2>{title}</h2>
+        <p>{subtitle}</p>
+
+        <div className="mt-8 inline-flex items-center gap-2 text-xs text-white/60">
+          <MessageCircleMore size={16} />
+          Fast, simple, real-time messaging
+        </div>
       </div>
-    </div>
+    </aside>
   );
 };
 

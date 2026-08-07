@@ -1,28 +1,26 @@
-import { MessageSquare } from "lucide-react";
+import { MessageCircleMore, ShieldCheck } from "lucide-react";
 
 const NoChatSelected = () => {
   return (
-    <div className="w-full flex flex-1 flex-col items-center justify-center p-16 bg-base-100/50">
-      <div className="max-w-md text-center space-y-6">
-        {/* Icon Display */}
-        <div className="flex justify-center gap-4 mb-4">
-          <div className="relative">
-            <div
-              className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center
-             justify-center animate-bounce"
-            >
-              <MessageSquare className="w-8 h-8 text-primary " />
-            </div>
-          </div>
+    <section className="cs-no-chat">
+      <div className="cs-no-chat-card">
+        <div className="cs-no-chat-icon">
+          <span />
+          <MessageCircleMore size={31} strokeWidth={1.9} />
         </div>
 
-        {/* Welcome Text */}
-        <h2 className="text-2xl font-bold">Welcome to Chatty!</h2>
-        <p className="text-base-content/60">
-          Select a conversation from the sidebar to start chatting
+        <h2>Your conversations, in one place.</h2>
+        <p>
+          Choose a contact from the left to open a conversation. Messages and
+          images stay organized in a clean, focused workspace.
         </p>
+
+        <div className="cs-no-chat-pill">
+          <ShieldCheck size={13} className="inline-block mr-1" />
+          Real-time messaging
+        </div>
       </div>
-    </div>
+    </section>
   );
 };
 

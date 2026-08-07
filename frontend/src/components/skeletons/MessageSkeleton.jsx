@@ -1,28 +1,30 @@
-const MessageSkeleton = () => {
-  // Create an array of 6 items for skeleton messages
-  const skeletonMessages = Array(6).fill(null);
+const MessageSkeleton = () => (
+  <div className="cs-message-skeleton">
+    {Array.from({ length: 6 }, (_, index) => {
+      const sent = index % 2 === 1;
 
-  return (
-    <div className="flex-1 overflow-y-auto p-4 space-y-4">
-      {skeletonMessages.map((_, idx) => (
-        <div key={idx} className={`chat ${idx % 2 === 0 ? "chat-start" : "chat-end"}`}>
-          <div className="chat-image avatar">
-            <div className="size-10 rounded-full">
-              <div className="skeleton w-full h-full rounded-full" />
-            </div>
-          </div>
-
-          <div className="chat-header mb-1">
-            <div className="skeleton h-4 w-16" />
-          </div>
-
-          <div className="chat-bubble bg-transparent p-0">
-            <div className="skeleton h-16 w-[200px]" />
+      return (
+        <div
+          key={index}
+          className={`flex items-end gap-2 mb-4 ${sent ? "justify-end" : ""}`}
+        >
+          {!sent && <div className="cs-skeleton h-8 w-8 rounded-xl" />}
+          <div className={sent ? "text-right" : ""}>
+            <div
+              className={`cs-skeleton h-3 w-12 rounded-md mb-2 ${
+                sent ? "ml-auto" : ""
+              }`}
+            />
+            <div
+              className={`cs-skeleton h-14 rounded-2xl ${
+                index % 3 === 0 ? "w-56" : "w-40"
+              }`}
+            />
           </div>
         </div>
-      ))}
-    </div>
-  );
-};
+      );
+    })}
+  </div>
+);
 
 export default MessageSkeleton;
