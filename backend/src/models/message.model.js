@@ -22,6 +22,11 @@ const messageSchema = new mongoose.Schema(
       type: String,
     },
 
+    imagePublicId: {
+      type: String,
+      default: null,
+    },
+
     isRead: {
       type: Boolean,
       default: false,
@@ -29,6 +34,11 @@ const messageSchema = new mongoose.Schema(
     },
 
     readAt: {
+      type: Date,
+      default: null,
+    },
+
+    editedAt: {
       type: Date,
       default: null,
     },

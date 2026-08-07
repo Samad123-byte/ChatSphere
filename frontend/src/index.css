@@ -2328,3 +2328,261 @@ body {
   color: #fbbf24;
 }
 
+/* ------------------------------------------------------------------
+   Edit / remove image / delete message — 1.6
+   ------------------------------------------------------------------ */
+
+.cs-message-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cs-message--sent .cs-message-meta {
+  justify-content: flex-end;
+}
+
+.cs-edited-label {
+  color: var(--cs-muted);
+  font-size: 8px;
+  font-style: italic;
+  opacity: .82;
+}
+
+.cs-message-bubble-wrap {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.cs-message--sent .cs-message-bubble-wrap {
+  flex-direction: row-reverse;
+}
+
+.cs-message-actions {
+  position: relative;
+  flex: none;
+}
+
+.cs-message-actions-trigger {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--cs-muted);
+  background: transparent;
+  opacity: 0;
+  cursor: pointer;
+  transition:
+    opacity .18s ease,
+    color .18s ease,
+    background .18s ease,
+    border-color .18s ease,
+    transform .18s ease;
+}
+
+.cs-message:hover .cs-message-actions-trigger,
+.cs-message-actions-trigger[aria-expanded="true"] {
+  opacity: 1;
+}
+
+.cs-message-actions-trigger:hover {
+  color: var(--cs-ink);
+  border-color: var(--cs-border);
+  background: var(--cs-panel);
+  transform: translateY(-1px);
+}
+
+.cs-message-actions-menu {
+  position: absolute;
+  z-index: 35;
+  right: 0;
+  bottom: calc(100% + 7px);
+  width: 170px;
+  padding: 6px;
+  border: 1px solid var(--cs-border);
+  border-radius: 14px;
+  background: var(--cs-panel);
+  box-shadow: var(--cs-shadow);
+  animation: cs-action-menu-enter .18s cubic-bezier(.2,.75,.25,1) both;
+}
+
+.cs-message-actions-menu button {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 0;
+  border-radius: 10px;
+  color: var(--cs-ink-soft);
+  background: transparent;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    color .16s ease,
+    background .16s ease;
+}
+
+.cs-message-actions-menu button:hover {
+  color: var(--cs-ink);
+  background: var(--cs-panel-muted);
+}
+
+.cs-message-actions-menu button.is-danger {
+  color: #ef4444;
+}
+
+.cs-message-actions-menu button.is-danger:hover {
+  color: #dc2626;
+  background: rgba(239, 68, 68, .08);
+}
+
+.cs-message-image-wrap {
+  position: relative;
+  overflow: hidden;
+  border-radius: 13px;
+}
+
+.cs-message-image-wrap .cs-message-image {
+  margin-bottom: 0;
+}
+
+.cs-image-remove-shortcut {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 31px;
+  height: 31px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: 10px;
+  color: #ffffff;
+  background: rgba(15, 23, 42, .66);
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  cursor: pointer;
+  transition:
+    opacity .18s ease,
+    transform .18s ease,
+    background .18s ease;
+}
+
+.cs-message-image-wrap:hover .cs-image-remove-shortcut {
+  opacity: 1;
+}
+
+.cs-image-remove-shortcut:hover {
+  transform: scale(1.05);
+  background: rgba(220, 38, 38, .84);
+}
+
+.cs-inline-editor {
+  min-width: min(360px, 58vw);
+}
+
+.cs-inline-editor textarea {
+  width: 100%;
+  min-height: 68px;
+  padding: 10px 11px;
+  resize: vertical;
+  border: 1px solid rgba(255,255,255,.23);
+  border-radius: 11px;
+  outline: 0;
+  color: inherit;
+  background: rgba(255,255,255,.08);
+  line-height: 1.45;
+}
+
+.cs-message:not(.cs-message--sent) .cs-inline-editor textarea {
+  color: var(--cs-ink);
+  border-color: var(--cs-border);
+  background: var(--cs-panel-soft);
+}
+
+.cs-inline-editor textarea:focus {
+  border-color: rgba(16,185,129,.6);
+  box-shadow: 0 0 0 3px rgba(16,185,129,.12);
+}
+
+.cs-inline-editor-actions {
+  margin-top: 7px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.cs-inline-editor-actions button {
+  min-height: 32px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 9px;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.cs-inline-edit-cancel {
+  border: 1px solid rgba(255,255,255,.18);
+  color: inherit;
+  background: rgba(255,255,255,.06);
+}
+
+.cs-inline-edit-save {
+  border: 0;
+  color: #052e20;
+  background: #6ee7b7;
+}
+
+.cs-inline-editor-actions button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+@keyframes cs-action-menu-enter {
+  from {
+    opacity: 0;
+    transform: translateY(5px) scale(.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 760px) {
+  .cs-message-actions-trigger {
+    width: 28px;
+    height: 28px;
+    opacity: .72;
+  }
+
+  .cs-message-actions-menu {
+    width: 166px;
+    bottom: calc(100% + 5px);
+  }
+
+  .cs-image-remove-shortcut {
+    width: 30px;
+    height: 30px;
+    opacity: .85;
+  }
+
+  .cs-inline-editor {
+    min-width: min(245px, 64vw);
+  }
+
+  .cs-inline-editor textarea {
+    min-height: 62px;
+  }
+}
+
